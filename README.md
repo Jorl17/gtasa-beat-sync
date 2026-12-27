@@ -38,13 +38,13 @@ We read, call or change these addresses:
 
 ## Build and tests
 
-Put the `bin` folder of llvm-mingw in `PATH` and run this in a shell such as Git Bash:
+Put the `bin` folder of [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) in `PATH` and run this in a shell such as [Git Bash](https://git-scm.com/downloads):
 
     sh build.sh
 
 `build.sh` builds only the add-on. The tests need the built `AppRecipes.BeatSync.asi` in the same folder.
 
-- `test_beat_sync.py` runs the song code of your own `gta_sa.exe` in an emulator, with and without the add-on. You need [uv](https://docs.astral.sh/uv/), which downloads the Python packages unicorn and pefile:
+- `test_beat_sync.py` runs the song code of your own `gta_sa.exe` in an emulator, with and without the add-on. You need [uv](https://docs.astral.sh/uv/), which downloads the [Python](https://www.python.org) packages unicorn and pefile:
 
       uv run --with unicorn --with pefile python test_beat_sync.py <gta_sa.exe>
 
