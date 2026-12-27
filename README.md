@@ -1,43 +1,58 @@
 # Beat Sync
 
-The first moves of the lowrider and dance contests come at the right time.
+Fixes the timing of the lowrider and dance contests. In the original game, the first moves can come seconds too early and then jump back. With this add-on they come at the right time.
 
-An add-on for GTA San Andreas. It is part of [my custom GTA San Andreas mod set](https://github.com/Jorl17/gtasa-mods), the way in which I play the game. That repository lists all the parts.
+This is one part of [my custom GTA San Andreas mod set](https://github.com/Jorl17/gtasa-mods), the way in which I play the game.
 
 ## What you need
 
-- GTA San Andreas **1.0 US** (`gta_sa.exe`). Other versions have other addresses, and Steam and Rockstar copies must be downgraded first.
+- GTA San Andreas **1.0 US** (`gta_sa.exe`). If you have the Steam or the Rockstar version, downgrade it to 1.0 US first.
 - [Mod Loader](https://github.com/thelink2012/modloader) and an [ASI loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader).
+- [llvm-mingw](https://github.com/mstorsjo/llvm-mingw), to build the add-on. There is no finished file to download yet.
 
 ## Install
 
 1. Install everything under "What you need".
-2. Build the add-on, see "Build". There are no ready builds here yet.
-3. Close the game and put the `.asi` file into a new folder in `modloader`, for example `modloader/Beat Sync/`.
-4. Start the game. The `.log` file next to the add-on says whether it works. To remove the add-on, delete the file again.
+2. Download this repository and build the add-on, see [Build and tests](#build-and-tests). You get the file `AppRecipes.BeatSync.asi`.
+3. Close the game. Make a new folder in `modloader`, for example `modloader/Beat Sync`, and copy `AppRecipes.BeatSync.asi` into it.
+4. Start the game. Then open `AppRecipes.BeatSync.log`, which is in the same folder. The line `App Recipes Beat Sync 1.0.1: active.` means that the add-on works.
 
-I install my own setup with [App Recipes](https://github.com/Jorl17/app-recipes), my personal tool that puts a whole modded game together from a recipe. You do not need it for this add-on.
+To remove the add-on, delete that folder.
 
-## Details
+I normally install my whole game with [App Recipes](https://github.com/Jorl17/app-recipes), my personal installer. You do not need it here.
 
-A plugin for GTA San Andreas 1.0 US. It fixes the first moves of the lowrider and dance contests coming seconds too early, and then jumping back.
+## How it works
 
-### Cause
+**The problem.** A song is played from a buffer with two halves. The game works out the position in the song from the half that was playing at the last refill, which is stored in `CAEStreamingChannel + 0x67`. Loading a new song fills both halves but leaves the value of the previous sound in that field. When the old value is 1, the position is one half of the buffer too far ahead, which is 3 seconds for a 32 kHz song. This lasts until the first refill. So it depends on the sound before the contest whether the mistake happens.
 
-A song plays from a buffer with two halves. The game calculates the song position from the half that was playing at the last refill (`CAEStreamingChannel + 0x67`). This field keeps its value from the previous sound when a new song is loaded. When that value is 1, the position is 3 seconds ahead for a 32 kHz song, until the first refill. Whether this happens depends on the sound that played before.
+**The fix.** We set the field to 0 each time the buffer is filled for a new song.
 
-### Fix
+### Addresses in gta_sa.exe 1.0 US
 
-We set the field to 0 whenever the buffer is filled for a new song, at `0x4F2520`.
+We read, call or change these addresses:
 
-### Build and test
+| Address | Name in the source | What it is |
+|---|---|---|
+| `0x4F2520` | `PATCH_ADDR` | in CAEStreamingChannel::Prepare, after the buffer is filled |
+| `0x8AE560` | `REQUESTED_TRACK` | the last cutscene or contest song that was requested, which we read only for the log |
 
-`sh build.sh` requires llvm-mingw (i686) in PATH.
+## Build and tests
 
-`uv run --with unicorn --with pefile python test_beat_sync.py <gta_sa.exe>` runs the game's song code in an emulator, with and without the plugin.
+Put the `bin` folder of llvm-mingw in `PATH` and run this in a shell such as Git Bash:
 
-`test_load.c` loads the built plugin and calls the patched code.
+    sh build.sh
+
+`build.sh` builds only the add-on. The tests need the built `AppRecipes.BeatSync.asi` in the same folder.
+
+- `test_beat_sync.py` runs the song code of your own `gta_sa.exe` in an emulator, with and without the add-on. You need [uv](https://docs.astral.sh/uv/), which downloads the Python packages unicorn and pefile:
+
+      uv run --with unicorn --with pefile python test_beat_sync.py <gta_sa.exe>
+
+- `test_load.c` loads the add-on and calls the changed code. It needs no other files:
+
+      i686-w64-mingw32-clang -O1 -static -Wl,--image-base=0x400000,--no-dynamicbase -o test_load.exe test_load.c
+      test_load.exe
 
 ## Licence
 
-GNU General Public License, version 3, see [LICENSE](LICENSE). GTA San Andreas belongs to Rockstar Games, and the other mods to their authors. This project has no connection to them.
+GNU General Public License, version 3, see [LICENSE](LICENSE). GTA San Andreas belongs to Rockstar Games, and the other mods belong to their authors. This project has no connection to them.
