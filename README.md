@@ -48,7 +48,7 @@ Put the `bin` folder of [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) in 
 
       uv run --with unicorn --with pefile python test_beat_sync.py <gta_sa.exe>
 
-- `test_load.c` loads the add-on and calls the changed code. It needs no other files:
+- `test_load.c` loads the add-on and calls the changed code. No other files are necessary:
 
       i686-w64-mingw32-clang -O1 -static -Wl,--image-base=0x400000,--no-dynamicbase -o test_load.exe test_load.c
       test_load.exe
